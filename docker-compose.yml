@@ -1,0 +1,74 @@
+services:
+  lldap:
+    image: lldap/lldap:latest
+    container_name: lldap
+
+    restart: unless-stopped
+
+    ports:
+      # LDAP
+      - "3890:3890"
+
+      # LDAPS
+      - "6360:6360"
+
+      # LLDAP Web UI
+      - "17170:17170"
+
+    environment:
+      # -------------------------------------------------
+      # LLDAP basic configuration
+      # -------------------------------------------------
+      LLDAP_LDAP_BASE_DN: "dc=example,dc=com"
+
+      LLDAP_LDAP_USER_DN: "admin"
+      LLDAP_LDAP_USER_PASS: "admin123"
+
+      LLDAP_JWT_SECRET: "change-this-to-a-long-random-secret"
+
+      LLDAP_LDAP_PORT: "3890"
+
+      # -------------------------------------------------
+      # Enable LDAPS
+      # -------------------------------------------------
+      LLDAP_LDAPS_OPTIONS__ENABLED: "true"
+      LLDAP_LDAPS_OPTIONS__PORT: "6360"
+
+      # Server certificate
+      LLDAP_LDAPS_OPTIONS__CERT_FILE: "/certs/server.crt"
+
+      # Server private key
+      LLDAP_LDAPS_OPTIONS__KEY_FILE: "/certs/server.key"
+
+      # -------------------------------------------------
+      # Web UI
+      # -------------------------------------------------
+      LLDAP_HTTP_PORT: "17170"
+
+      # -------------------------------------------------
+      # Logging
+      # -------------------------------------------------
+      LLDAP_VERBOSE: "true"
+
+    volumes:
+      # Persistent database/configuration
+      - lldap_data:/data
+
+      # TLS certificates
+      - ./certs:/certs:ro
+
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-check-certificate",
+          "--spider",
+          "https://localhost:17170"
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+volumes:
+  lldap_data:
